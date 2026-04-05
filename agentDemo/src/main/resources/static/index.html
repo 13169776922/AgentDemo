@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 28px;
+    }
+
+    /* 输入区域 */
+    .input-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 15px;
+      resize: vertical;
+      min-height: 90px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    textarea:focus { border-color: #4f8ef7; }
+
+    .btn-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    button {
+      background: #4f8ef7;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 28px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    button:hover:not(:disabled) { background: #3a7ae0; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 结果区域 */
+    .result-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .result-card.visible { display: block; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #999;
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      font-size: 15px;
+      color: #555;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .field-thought {
+      background: #f0f6ff;
+      border-left: 3px solid #4f8ef7;
+      border-radius: 0 6px 6px 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #4a6fa5;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      white-space: pre-wrap;
+    }
+
+    .field-answer {
+      font-size: 15px;
+      line-height: 1.8;
+      color: #1a1a1a;
+      white-space: pre-wrap;
+    }
+
+    .error-box {
+      background: #fff2f2;
+      border: 1px solid #ffb3b3;
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: #d93025;
+      font-size: 14px;
+    }
+
+    /* 历史记录 */
+    .history-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      display: none;
+    }
+
+    .history-card.visible { display: block; }
+
+    .history-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-btn {
+      background: none;
+      color: #bbb;
+      padding: 2px 8px;
+      font-size: 12px;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+    }
+
+    .clear-btn:hover:not(:disabled) { background: #f5f5f5; color: #888; }
+
+    .history-list { list-style: none; }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-bottom: 1px solid #f5f5f5;
+    }
+
+    .history-item:last-child { border-bottom: none; }
+    .history-item:hover { background: #f7f9ff; }
+
+    .history-item-input {
+      font-size: 14px;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item-meta {
+      font-size: 11px;
+      color: #bbb;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🤖 Agent Demo</h1>
+  <p class="subtitle">基于 MiniMax M2.7 的智能 Agent —— 输入任务或问题，Agent 将分析并给出回答</p>
+
+  <!-- 输入区 -->
+  <div class="input-card">
+    <textarea id="inputBox" placeholder="请输入你的问题或任务，例如：帮我总结今天的工作计划…" maxlength="1000"></textarea>
+    <div class="btn-row">
+      <button id="submitBtn" onclick="submitRequest()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnText">提 交</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="result-card" id="resultCard">
+    <div id="resultContent"></div>
+  </div>
+
+  <!-- 历史记录 -->
+  <div class="history-card" id="historyCard">
+    <div class="history-title">
+      <span>历史记录</span>
+      <button class="clear-btn" onclick="clearHistory()">清空</button>
+    </div>
+    <ul class="history-list" id="historyList"></ul>
+  </div>
+</div>
+
+<script>
+  const HISTORY_KEY = 'agent_demo_history';
+  let history = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
+
+  // 页面加载时恢复历史
+  renderHistory();
+
+  async function submitRequest() {
+    const input = document.getElementById('inputBox').value.trim();
+    if (!input) {
+      alert('请输入内容');
+      return;
+    }
+
+    setLoading(true);
+    showResult(null);
+
+    try {
+      const res = await fetch('/api/agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        showError(data.error || `请求失败（HTTP ${res.status}）`);
+        return;
+      }
+
+      showResult(data);
+      addHistory(data);
+
+    } catch (e) {
+      showError('网络错误，请检查后端服务是否正常运行：' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function setLoading(loading) {
+    const btn = document.getElementById('submitBtn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    const inputBox = document.getElementById('inputBox');
+
+    btn.disabled = loading;
+    inputBox.disabled = loading;
+    spinner.style.display = loading ? 'block' : 'none';
+    btnText.textContent = loading ? '处理中...' : '提 交';
+  }
+
+  function showResult(data) {
+    const card = document.getElementById('resultCard');
+    const content = document.getElementById('resultContent');
+
+    if (!data) {
+      card.classList.remove('visible');
+      return;
+    }
+
+    content.innerHTML = `
+      <div class="section-label">输入</div>
+      <div class="field-input">${escHtml(data.input)}</div>
+
+      ${data.thought ? `
+        <div class="section-label">Agent 思考过程</div>
+        <div class="field-thought">${escHtml(data.thought)}</div>
+      ` : ''}
+
+      <div class="section-label">回答</div>
+      <div class="field-answer">${escHtml(data.answer || '')}</div>
+    `;
+
+    card.classList.add('visible');
+  }
+
+  function showError(msg) {
+    const card = document.getElementById('resultCard');
+    const content = document.getElementById('resultContent');
+    content.innerHTML = `<div class="error-box">❌ ${escHtml(msg)}</div>`;
+    card.classList.add('visible');
+  }
+
+  function addHistory(data) {
+    const item = {
+      input: data.input,
+      thought: data.thought,
+      answer: data.answer,
+      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    };
+    history.unshift(item);
+    if (history.length > 20) history = history.slice(0, 20);
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const card = document.getElementById('historyCard');
+    const list = document.getElementById('historyList');
+
+    if (history.length === 0) {
+      card.classList.remove('visible');
+      return;
+    }
+
+    card.classList.add('visible');
+    list.innerHTML = history.map((item, idx) => `
+      <li class="history-item" onclick="loadHistory(${idx})">
+        <div class="history-item-input">${escHtml(item.input)}</div>
+        <div class="history-item-meta">${item.time}</div>
+      </li>
+    `).join('');
+  }
+
+  function loadHistory(idx) {
+    const item = history[idx];
+    document.getElementById('inputBox').value = item.input;
+    showResult(item);
+  }
+
+  function clearHistory() {
+    history = [];
+    sessionStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+  }
+
+  // 支持 Ctrl+Enter 提交
+  document.getElementById('inputBox').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.ctrlKey) submitRequest();
+  });
+
+  function escHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
